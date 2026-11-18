@@ -19,6 +19,7 @@
   --font-size: 13px;
   --line-height: 16px;
   --space: 16px;
+  --control-accent: #888;
   color-scheme: light;
   font-family: var(--font-areal), Arial, Helvetica, sans-serif;
   font-kerning: none;
@@ -84,21 +85,6 @@ button, select, input { border-radius: 0; }
   background: #fff;
 }
 
-.sidebar-status {
-  display: flex;
-  flex: 0 0 auto;
-  justify-content: space-between;
-  gap: 8px;
-  margin: calc(-1 * var(--space)) calc(-1 * var(--space)) 8px;
-  padding: 8px var(--space);
-  border-bottom: 1px solid #000;
-  font-family: "ABC Areal Superfamily", monospace;
-  font-size: 11px;
-  font-variation-settings: "MONO" 100, "wght" 400;
-  line-height: 16px;
-  white-space: nowrap;
-}
-
 .controls-scroll {
   display: flex;
   flex: 1 1 auto;
@@ -109,22 +95,57 @@ button, select, input { border-radius: 0; }
   padding: var(--space);
 }
 
+.control-section {
+  display: block;
+}
+
+.control-section + .control-section {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid #000;
+}
+
+.control-section summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  list-style: none;
+}
+
+.control-section summary::-webkit-details-marker { display: none; }
+
+.control-section summary::after {
+  width: 6px;
+  height: 6px;
+  margin-right: 3px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  content: "";
+  transform: rotate(-45deg);
+  transition: transform 120ms ease;
+}
+
+.control-section[open] summary::after { transform: rotate(45deg); }
+
+.control-section h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 16px;
+}
+
+.control-section-body {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+}
+
 .print-actions {
   flex: 0 0 auto;
   border-top: 1px solid #000;
 }
 
 .print-actions .error { padding: 8px var(--space); }
-
-.print-actions .generate-button {
-  width: 100%;
-  min-height: 48px;
-  border: 0;
-  border-bottom: 1px solid #000;
-  background: #fff;
-  font-weight: 700;
-  cursor: pointer;
-}
 
 .print-actions .desktop-download-button {
   display: flex;
@@ -141,9 +162,26 @@ button, select, input { border-radius: 0; }
 }
 
 .print-actions .print-button {
+  display: flex;
   width: 100%;
   min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border: 0;
+}
+
+.inline-progress {
+  width: 12px;
+  height: 12px;
+  border: 1px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: progress-spin 0.7s linear infinite;
+}
+
+@keyframes progress-spin {
+  to { transform: rotate(360deg); }
 }
 
 .controls label, .controls legend { font-weight: 700; }
@@ -171,8 +209,8 @@ button, select, input { border-radius: 0; }
   background: #fff;
 }
 
-.url-form { display: grid; gap: 8px; margin-bottom: 8px; }
-.metadata-fields { display: grid; gap: 8px; margin-bottom: 8px; }
+.url-form { display: grid; gap: 8px; margin: 0; }
+.metadata-fields { display: grid; gap: 8px; margin: 0; }
 .inline-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .inline-field input { border-right: 0 !important; }
 .error { margin: 0; color: #b00020; }
@@ -188,12 +226,12 @@ button, select, input { border-radius: 0; }
 .segmented button[aria-pressed="true"] { border-color: #000; background: #000; color: #fff; }
 
 .check-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
-.check-row input { width: 16px; height: 16px; margin: 0; accent-color: #000; }
+.check-row input { width: 16px; height: 16px; margin: 0; accent-color: var(--control-accent); }
 .note, .range-field span { margin: -2px 0 4px 24px; color: #666; }
 
 .range-field { display: grid; gap: 4px; margin-left: 24px; }
 .range-field label { display: flex; justify-content: space-between; }
-.range-field input { width: 100%; accent-color: #000; }
+.range-field input { width: 100%; accent-color: var(--control-accent); }
 .range-field span { margin: 0; }
 
 .preview-region { min-width: 0; height: 100dvh; overflow: auto; background: #333; }
@@ -203,7 +241,6 @@ button, select, input { border-radius: 0; }
 .pdf-page canvas { display: block; width: 100%; height: 100%; }
 .pdf-page .textLayer { transform-origin: top left; }
 .preview-empty { padding: 48px; text-align: center; color: #ddd; }
-a.print-button { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
 button:disabled { opacity: 0.5; cursor: wait; }
 @media (max-width: 760px) {
   .workspace { grid-template-columns: 1fr; }

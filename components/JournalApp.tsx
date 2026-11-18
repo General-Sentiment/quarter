@@ -55,11 +55,30 @@ export function JournalApp({ showDesktopDownload = false }: { showDesktopDownloa
       pdfUrl.current = nextUrl;
       setPdf({ url: nextUrl, pages: Number(response.headers.get("x-page-count")), key: JSON.stringify(payload), title: payload.title });
       if (previousUrl) URL.revokeObjectURL(previousUrl);
+      return { url: nextUrl, title: payload.title };
     } catch (caught) {
       if (!controller.signal.aborted) setSaveError(caught instanceof Error ? caught.message : "Could not generate the PDF.");
     } finally {
       if (activeRequest.current === controller) setSaving(false);
     }
+  }
+
+  function downloadPdf(url: string, documentTitle: string) {
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${documentTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "journal"}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  async function downloadCurrentPdf() {
+    if (pdf && !stale) {
+      downloadPdf(pdf.url, pdf.title);
+      return;
+    }
+    const generated = await generatePreview();
+    if (generated) downloadPdf(generated.url, generated.title);
   }
 
   async function importUrl(event: FormEvent) {
@@ -82,70 +101,76 @@ export function JournalApp({ showDesktopDownload = false }: { showDesktopDownloa
       <section className="workspace">
         <aside className="controls" aria-label="Document controls">
           <div className="controls-scroll">
-            <div className="sidebar-status" aria-label="Preview status" aria-live="polite">
-              <span>{saving ? "Generating PDF…" : pdf ? `${pdf.pages} pages${stale ? " · needs update" : ""}` : "No PDF yet"}</span>
-              <span>{PAPER_LABELS[pageSize]}</span>
-            </div>
-            <form className="url-form" onSubmit={importUrl}>
-              <label htmlFor="article-url">Article URL</label>
-              <div className="inline-field">
-                <input id="article-url" type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://" required />
-                <button type="submit" disabled={loading}>{loading ? "Importing" : "Import"}</button>
+            <details className="control-section" open>
+              <summary><h2>Content</h2></summary>
+              <div className="control-section-body">
+                <form className="url-form" onSubmit={importUrl}>
+                <label htmlFor="article-url">Article URL</label>
+                <div className="inline-field">
+                  <input id="article-url" type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://" required />
+                  <button type="submit" disabled={loading}>{loading ? "Importing" : "Import"}</button>
+                </div>
+                {error && <p className="error" role="alert">{error}</p>}
+                </form>
+
+              <div className="metadata-fields">
+                <label htmlFor="document-title">Title</label>
+                <input
+                  id="document-title"
+                  type="text"
+                  value={title}
+                  onInput={(event) => setTitle(event.currentTarget.value)}
+                />
+
+                <label htmlFor="document-author">Author</label>
+                <input
+                  id="document-author"
+                  type="text"
+                  value={author}
+                  onInput={(event) => setAuthor(event.currentTarget.value)}
+                />
               </div>
-              {error && <p className="error" role="alert">{error}</p>}
-            </form>
 
-            <div className="metadata-fields">
-              <label htmlFor="document-title">Title</label>
-              <input
-                id="document-title"
-                type="text"
-                value={title}
-                onInput={(event) => setTitle(event.currentTarget.value)}
-              />
-
-              <label htmlFor="document-author">Author</label>
-              <input
-                id="document-author"
-                type="text"
-                value={author}
-                onInput={(event) => setAuthor(event.currentTarget.value)}
-              />
-            </div>
-
-            <label htmlFor="markdown">Markdown</label>
-            <textarea
-              id="markdown"
-              value={markdown}
-              onInput={(event) => setMarkdown(event.currentTarget.value)}
-              spellCheck="true"
-            />
-
-            <fieldset>
-              <legend>Typeface</legend>
-              <div className="segmented">
-                <button type="button" aria-pressed={typeface === "sans"} onClick={() => setTypeface("sans")}>Sans</button>
-                <button type="button" aria-pressed={typeface === "serif"} onClick={() => setTypeface("serif")}>Serif</button>
+                <label htmlFor="markdown">Markdown</label>
+                <textarea
+                  id="markdown"
+                  value={markdown}
+                  onInput={(event) => setMarkdown(event.currentTarget.value)}
+                  spellCheck="true"
+                />
               </div>
-            </fieldset>
+            </details>
 
-            <label htmlFor="page-size">Page size</label>
-            <select id="page-size" value={pageSize} onChange={(event) => setPageSize(event.target.value as PageSize)}>
-              {Object.entries(PAPER_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
+            <details className="control-section" open>
+              <summary><h2>Display</h2></summary>
+              <div className="control-section-body">
+                <fieldset>
+                  <legend>Typeface</legend>
+                  <div className="segmented">
+                    <button type="button" aria-pressed={typeface === "sans"} onClick={() => setTypeface("sans")}>Sans</button>
+                    <button type="button" aria-pressed={typeface === "serif"} onClick={() => setTypeface("serif")}>Serif</button>
+                  </div>
+                </fieldset>
 
-            <label className="check-row"><input type="checkbox" checked={startOnRight} onChange={(event) => setStartOnRight(event.target.checked)} /> Start text in right column</label>
-            <label className="check-row"><input type="checkbox" checked={duplex} onChange={(event) => setDuplex(event.target.checked)} /> Double-sided</label>
-            {duplex && <p className="note">Print the PDF double-sided, flip on the long edge, and use actual size with matching paper.</p>}
+                <label htmlFor="page-size">Page size</label>
+                <select id="page-size" value={pageSize} onChange={(event) => setPageSize(event.target.value as PageSize)}>
+                  {Object.entries(PAPER_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
 
-            <label className="check-row"><input type="checkbox" checked={grayscale} onChange={(event) => setGrayscale(event.target.checked)} /> Grayscale images</label>
-            {grayscale && (
-              <div className="range-field">
-                <label htmlFor="midpoint">Image midpoint <output>{midpoint.toFixed(2)}</output></label>
-                <input id="midpoint" type="range" min="0.85" max="1.35" step="0.01" value={midpoint} onChange={(event) => setMidpoint(Number(event.target.value))} />
-                <span>Higher values lift the midtones for laser printing.</span>
+                <label className="check-row"><input type="checkbox" checked={startOnRight} onChange={(event) => setStartOnRight(event.target.checked)} /> Start text in right column</label>
+                <label className="check-row"><input type="checkbox" checked={duplex} onChange={(event) => setDuplex(event.target.checked)} /> Double-sided</label>
+                {duplex && <p className="note">Print the PDF double-sided, flip on the long edge, and use actual size with matching paper.</p>}
+
+                <label className="check-row"><input type="checkbox" checked={grayscale} onChange={(event) => setGrayscale(event.target.checked)} /> Grayscale images</label>
+                {grayscale && (
+                  <div className="range-field">
+                    <label htmlFor="midpoint">Image midpoint <output>{midpoint.toFixed(2)}</output></label>
+                    <input id="midpoint" type="range" min="0.85" max="1.35" step="0.01" value={midpoint} onChange={(event) => setMidpoint(Number(event.target.value))} />
+                    <span>Higher values lift the midtones for laser printing.</span>
+                  </div>
+                )}
               </div>
-            )}
+            </details>
           </div>
           <div className="print-actions">
             {showDesktopDownload && (
@@ -158,10 +183,10 @@ export function JournalApp({ showDesktopDownload = false }: { showDesktopDownloa
               </a>
             )}
             {saveError && <p className="error" role="alert">{saveError}</p>}
-            <button className="generate-button" type="button" onClick={() => void generatePreview()} disabled={saving || loading || !markdown.trim()}>
-              {saving ? "Generating PDF…" : "Generate PDF"}
+            <button className="print-button" type="button" onClick={() => void downloadCurrentPdf()} disabled={saving || loading || !markdown.trim()}>
+              {saving && <span className="inline-progress" aria-hidden="true" />}
+              {saving ? "Generating PDF…" : "Download PDF"}
             </button>
-            {pdf && <a className="print-button" href={pdf.url} download={`${pdf.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "journal"}.pdf`}>Download PDF{stale ? " (previous version)" : ""}</a>}
           </div>
         </aside>
         <section className="preview-region" aria-label="PDF preview" aria-busy={saving}>
