@@ -252,9 +252,9 @@ button, select, input { border-radius: 0; }
 .range-field input { width: 100%; accent-color: var(--control-accent); }
 .range-field span { margin: 0; }
 
-.preview-region { min-width: 0; height: 100dvh; overflow: auto; background: #333; }
+.preview-region { min-width: 0; height: 100dvh; overflow: auto; background: #e7e7e5; }
 
-.pdf-preview { display: grid; align-content: start; gap: 16px; width: 100%; min-height: 100%; background: #333; }
+.pdf-preview { display: grid; align-content: start; gap: 16px; width: 100%; min-height: 100%; background: #e7e7e5; }
 .pdf-page { position: relative; width: 100%; aspect-ratio: 8.5 / 11; margin: 0 auto; background: white; overflow: hidden; }
 .pdf-page canvas { display: block; width: 100%; height: 100%; }
 .pdf-page .textLayer { transform-origin: top left; }
@@ -263,7 +263,7 @@ button, select, input { border-radius: 0; }
   min-height: 100%;
   place-items: center;
   padding: 64px 48px;
-  color: #ddd;
+  color: #222;
 }
 
 .preview-import {
@@ -275,13 +275,13 @@ button, select, input { border-radius: 0; }
 
 .preview-import h2 {
   margin: 0;
-  color: #fff;
+  color: #000;
   font-size: 18px;
   line-height: 24px;
 }
 
-.preview-import p { margin: 0 0 8px; color: #bbb; }
-.preview-import label { color: #fff; font-weight: 700; }
+.preview-import p { margin: 0 0 8px; color: #666; }
+.preview-import label { color: #000; font-weight: 700; }
 
 .preview-import-fields {
   display: grid;
