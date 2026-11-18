@@ -58,7 +58,7 @@ button, select, input { border-radius: 0; }
   --print-page-height: 8.5in;
 }
 
-.print-button, .desktop-download-button, .url-form button {
+.print-button, .desktop-download-button {
   min-height: 32px;
   padding: 7px 12px;
   border: 1px solid #000;
@@ -101,8 +101,14 @@ button, select, input { border-radius: 0; }
 
 .control-section + .control-section {
   margin-top: 8px;
-  padding-top: 16px;
-  border-top: 1px solid #000;
+}
+
+.control-section + .control-section::before {
+  display: block;
+  height: 1px;
+  margin: 0 calc(-1 * var(--space)) 16px;
+  background: #000;
+  content: "";
 }
 
 .control-section summary {
@@ -209,10 +215,7 @@ button, select, input { border-radius: 0; }
   background: #fff;
 }
 
-.url-form { display: grid; gap: 8px; margin: 0; }
 .metadata-fields { display: grid; gap: 8px; margin: 0; }
-.inline-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-.inline-field input { border-right: 0 !important; }
 .error { margin: 0; color: #b00020; }
 
 .segmented { display: grid; grid-template-columns: 1fr 1fr; }
@@ -240,7 +243,58 @@ button, select, input { border-radius: 0; }
 .pdf-page { position: relative; width: 100%; aspect-ratio: 8.5 / 11; margin: 0 auto; background: white; overflow: hidden; }
 .pdf-page canvas { display: block; width: 100%; height: 100%; }
 .pdf-page .textLayer { transform-origin: top left; }
-.preview-empty { padding: 48px; text-align: center; color: #ddd; }
+.preview-empty {
+  display: grid;
+  min-height: 100%;
+  place-items: start center;
+  padding: 64px 48px;
+  color: #ddd;
+}
+
+.preview-import {
+  display: grid;
+  width: min(560px, 100%);
+  gap: 8px;
+  text-align: left;
+}
+
+.preview-import h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.preview-import p { margin: 0 0 8px; color: #bbb; }
+.preview-import label { color: #fff; font-weight: 700; }
+
+.preview-import-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.preview-import input {
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #fff;
+  border-right: 0;
+  border-radius: 0;
+  background: #fff;
+}
+
+.preview-import button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #fff;
+  border-radius: 0;
+  background: #000;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.preview-import .error { color: #ff9aaa; }
 button:disabled { opacity: 0.5; cursor: wait; }
 @media (max-width: 760px) {
   .workspace { grid-template-columns: 1fr; }

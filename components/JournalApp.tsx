@@ -104,15 +104,6 @@ export function JournalApp({ showDesktopDownload = false }: { showDesktopDownloa
             <details className="control-section" open>
               <summary><h2>Content</h2></summary>
               <div className="control-section-body">
-                <form className="url-form" onSubmit={importUrl}>
-                <label htmlFor="article-url">Article URL</label>
-                <div className="inline-field">
-                  <input id="article-url" type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://" required />
-                  <button type="submit" disabled={loading}>{loading ? "Importing" : "Import"}</button>
-                </div>
-                {error && <p className="error" role="alert">{error}</p>}
-                </form>
-
               <div className="metadata-fields">
                 <label htmlFor="document-title">Title</label>
                 <input
@@ -190,7 +181,22 @@ export function JournalApp({ showDesktopDownload = false }: { showDesktopDownloa
           </div>
         </aside>
         <section className="preview-region" aria-label="PDF preview" aria-busy={saving}>
-          {pdf ? <PdfPreview key={pdf.url} url={pdf.url} /> : <div className="preview-empty">Paste Markdown or import an article, then generate your PDF.</div>}
+          {pdf ? (
+            <PdfPreview key={pdf.url} url={pdf.url} />
+          ) : (
+            <div className="preview-empty">
+              <form className="preview-import" onSubmit={importUrl}>
+                <h2>Fetch content from a URL</h2>
+                <p>Enter an article URL to fetch its title, author, images, and body into the Content fields.</p>
+                <label htmlFor="article-url">Article URL</label>
+                <div className="preview-import-fields">
+                  <input id="article-url" type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://example.com/article" required />
+                  <button type="submit" disabled={loading}>{loading ? "Fetching…" : "Fetch content"}</button>
+                </div>
+                {error && <p className="error" role="alert">{error}</p>}
+              </form>
+            </div>
+          )}
         </section>
       </section>
     </main>
