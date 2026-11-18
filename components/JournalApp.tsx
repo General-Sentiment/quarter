@@ -63,24 +63,6 @@ export function JournalApp({ showDesktopDownload = false }: { showDesktopDownloa
     }
   }
 
-  function downloadPdf(url: string, documentTitle: string) {
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${documentTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "journal"}.pdf`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  }
-
-  async function downloadCurrentPdf() {
-    if (pdf && !stale) {
-      downloadPdf(pdf.url, pdf.title);
-      return;
-    }
-    const generated = await generatePreview();
-    if (generated) downloadPdf(generated.url, generated.title);
-  }
-
   async function importUrl(event: FormEvent) {
     event.preventDefault(); setLoading(true); setError("");
     try {
@@ -174,10 +156,15 @@ export function JournalApp({ showDesktopDownload = false }: { showDesktopDownloa
               </a>
             )}
             {saveError && <p className="error" role="alert">{saveError}</p>}
-            <button className="print-button" type="button" onClick={() => void downloadCurrentPdf()} disabled={saving || loading || !markdown.trim()}>
-              {saving && <span className="inline-progress" aria-hidden="true" />}
-              {saving ? "Generating PDF…" : "Download PDF"}
-            </button>
+            {(!pdf || stale) && (
+              <button className="generate-button" type="button" onClick={() => void generatePreview()} disabled={saving || loading || !markdown.trim()}>
+                {saving && <span className="inline-progress" aria-hidden="true" />}
+                {saving ? "Generating PDF…" : "Generate PDF"}
+              </button>
+            )}
+            {pdf && !stale && (
+              <a className="print-button" href={pdf.url} download={`${pdf.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "journal"}.pdf`}>Download PDF</a>
+            )}
           </div>
         </aside>
         <section className="preview-region" aria-label="PDF preview" aria-busy={saving}>

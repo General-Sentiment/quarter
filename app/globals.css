@@ -153,6 +153,19 @@ button, select, input { border-radius: 0; }
 
 .print-actions .error { padding: 8px var(--space); }
 
+.print-actions .generate-button {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  background: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .print-actions .desktop-download-button {
   display: flex;
   width: 100%;
@@ -175,6 +188,8 @@ button, select, input { border-radius: 0; }
   justify-content: center;
   gap: 8px;
   border: 0;
+  text-align: center;
+  text-decoration: none;
 }
 
 .inline-progress {
@@ -246,7 +261,7 @@ button, select, input { border-radius: 0; }
 .preview-empty {
   display: grid;
   min-height: 100%;
-  place-items: start center;
+  place-items: center;
   padding: 64px 48px;
   color: #ddd;
 }
