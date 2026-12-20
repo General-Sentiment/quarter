@@ -20,6 +20,8 @@
   --line-height: 16px;
   --space: 16px;
   --control-accent: #888;
+  --ui-border: #d2d2cf;
+  --ui-border-strong: #b4b4b1;
   color-scheme: light;
   font-family: var(--font-areal), Arial, Helvetica, sans-serif;
   font-kerning: none;
@@ -61,7 +63,7 @@ button, select, input { border-radius: 0; }
 .print-button, .desktop-download-button {
   min-height: 32px;
   padding: 7px 12px;
-  border: 1px solid #000;
+  border: 1px solid var(--ui-border);
   background: #000;
   color: #fff;
   font-weight: 700;
@@ -69,9 +71,40 @@ button, select, input { border-radius: 0; }
 }
 
 .workspace {
+  --sidebar-width: 336px;
+  position: relative;
   display: grid;
-  grid-template-columns: 336px minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   min-height: 100vh;
+}
+
+.sidebar-resizer {
+  position: fixed;
+  z-index: 10;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--sidebar-width) - 4px);
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.sidebar-resizer::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  background: transparent;
+  content: "";
+}
+
+.sidebar-resizer:hover::after,
+.sidebar-resizer:focus-visible::after { background: var(--ui-border-strong); }
+
+body.is-resizing-sidebar {
+  cursor: col-resize;
+  user-select: none;
 }
 
 .controls {
@@ -81,7 +114,7 @@ button, select, input { border-radius: 0; }
   flex-direction: column;
   height: 100vh;
   overflow: hidden;
-  border-right: 1px solid #000;
+  border-right: 1px solid var(--ui-border);
   background: #fff;
 }
 
@@ -107,7 +140,7 @@ button, select, input { border-radius: 0; }
   display: block;
   height: 1px;
   margin: 0 calc(-1 * var(--space)) 16px;
-  background: #000;
+  background: var(--ui-border);
   content: "";
 }
 
@@ -142,13 +175,13 @@ button, select, input { border-radius: 0; }
 
 .control-section-body {
   display: grid;
-  gap: 8px;
-  padding-top: 12px;
+  gap: 16px;
+  padding-top: 16px;
 }
 
 .print-actions {
   flex: 0 0 auto;
-  border-top: 1px solid #000;
+  border-top: 1px solid var(--ui-border);
 }
 
 .print-actions .error { padding: 8px var(--space); }
@@ -173,7 +206,7 @@ button, select, input { border-radius: 0; }
   align-items: center;
   justify-content: center;
   border: 0;
-  border-bottom: 1px solid #000;
+  border-bottom: 1px solid var(--ui-border);
   background: #fff;
   color: #000;
   text-align: center;
@@ -205,7 +238,7 @@ button, select, input { border-radius: 0; }
   to { transform: rotate(360deg); }
 }
 
-.controls label, .controls legend { font-weight: 700; }
+.controls label, .controls legend { font-weight: 600; }
 .controls fieldset { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; border: 0; }
 
 .controls textarea {
@@ -213,7 +246,7 @@ button, select, input { border-radius: 0; }
   min-height: 300px;
   resize: vertical;
   padding: 10px;
-  border: 1px solid #999;
+  border: 1px solid var(--ui-border-strong);
   background: #fff;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
@@ -226,28 +259,36 @@ button, select, input { border-radius: 0; }
   height: 36px;
   min-height: 36px;
   padding: 0 10px;
-  border: 1px solid #999;
+  border: 1px solid var(--ui-border-strong);
   background: #fff;
 }
 
 .metadata-fields { display: grid; gap: 8px; margin: 0; }
 .error { margin: 0; color: #b00020; }
 
+.display-field {
+  display: grid;
+  gap: 6px;
+  margin: 0 !important;
+}
+
 .segmented { display: grid; grid-template-columns: 1fr 1fr; }
 .segmented button {
   height: 36px;
-  border: 1px solid #999;
+  border: 1px solid var(--ui-border-strong);
   background: #fff;
   cursor: pointer;
 }
 .segmented button + button { border-left: 0; }
-.segmented button[aria-pressed="true"] { border-color: #000; background: #000; color: #fff; }
+.segmented button[aria-pressed="true"] { border-color: var(--ui-border-strong); background: #000; color: #fff; }
 
-.check-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.display-options { display: grid; border-top: 1px solid var(--ui-border); }
+.display-option { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--ui-border); }
+.check-row { display: flex; gap: 8px; align-items: center; margin: 0; font-weight: 600; }
 .check-row input { width: 16px; height: 16px; margin: 0; accent-color: var(--control-accent); }
-.note, .range-field span { margin: -2px 0 4px 24px; color: #666; }
+.note, .range-field span { margin: 0 0 0 24px; color: #666; font-size: 12px; line-height: 16px; }
 
-.range-field { display: grid; gap: 4px; margin-left: 24px; }
+.range-field { display: grid; gap: 6px; margin-left: 24px; padding-top: 4px; }
 .range-field label { display: flex; justify-content: space-between; }
 .range-field input { width: 100%; accent-color: var(--control-accent); }
 .range-field span { margin: 0; }
@@ -292,7 +333,7 @@ button, select, input { border-radius: 0; }
   min-width: 0;
   height: 40px;
   padding: 0 12px;
-  border: 1px solid #fff;
+  border: 1px solid var(--ui-border-strong);
   border-right: 0;
   border-radius: 0;
   background: #fff;
@@ -301,7 +342,7 @@ button, select, input { border-radius: 0; }
 .preview-import button {
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid #fff;
+  border: 1px solid var(--ui-border-strong);
   border-radius: 0;
   background: #000;
   color: #fff;
@@ -313,7 +354,8 @@ button, select, input { border-radius: 0; }
 button:disabled { opacity: 0.5; cursor: wait; }
 @media (max-width: 760px) {
   .workspace { grid-template-columns: 1fr; }
-  .controls { position: static; height: auto; overflow: visible; border-right: 0; border-bottom: 1px solid #000; }
+  .sidebar-resizer { display: none; }
+  .controls { position: static; height: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--ui-border); }
   .controls-scroll { overflow: visible; }
   .controls textarea { min-height: 220px; }
   .preview-region { height: auto; min-height: 100dvh; overflow: visible; }
