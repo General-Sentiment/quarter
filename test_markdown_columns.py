@@ -159,6 +159,21 @@ class RenderArticleTests(unittest.TestCase):
         first, _ = paragraph.split(261, 138)
         self.assertLessEqual(first.wrap(261, 138)[1], 138)
 
+    def test_heading_split_preserves_line_and_paragraph_spacing(self):
+        from markdown_columns import BASELINE
+        source = '# Test\n\n## Fit\n\n' + 'word ' * 45 + 'end.\n\nNext paragraph.'
+        reader = self.render(source, duplex=False)
+        positions = []
+
+        def visitor(text, cm, tm, font, size):
+            if text.strip().startswith(('word', 'end.', 'Next paragraph.')):
+                positions.append(cm[5] + tm[5])
+
+        reader.pages[0].extract_text(visitor_text=visitor)
+        self.assertGreaterEqual(len(positions), 5)
+        gaps = [a - b for a, b in zip(positions, positions[1:])]
+        self.assertEqual(gaps, [BASELINE] * (len(gaps) - 1) + [2 * BASELINE])
+
     def test_heading_keeps_only_opening_lines_of_long_paragraph(self):
         source = (
             '# Test\n\n'

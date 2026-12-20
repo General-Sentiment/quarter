@@ -469,6 +469,14 @@ def render_article(article: Article, output: Path, image_map=None, options: Rend
                     continue
             merged.append(node)
         return merged
+    def split_after_opening_lines(paragraph):
+        paragraph.wrap(column_width, frame_height)
+        parts = paragraph.split(column_width, 2 * paragraph.style.leading)
+        if len(parts) > 1:
+            # Only the final fragment ends the paragraph. The style is shared.
+            parts[0].spaceAfter = 0
+        return parts
+
     def flow(nodes, style='body', depth=0):
         nonlocal image_count
         nodes = merge_continuation_paragraphs([node for node in nodes if node["type"] != "blank_line"])
@@ -509,8 +517,7 @@ def render_article(article: Article, output: Path, image_map=None, options: Rend
                         mapping = next((path for prefix,path in (image_map or {}).items() if re.sub('<[^>]+>','',next_content).startswith(prefix)),None)
                         if next_content and not mapping:
                             paragraph = Paragraph(next_content, styles[style])
-                            paragraph.wrap(column_width, frame_height)
-                            parts = paragraph.split(column_width, 2 * BASELINE)
+                            parts = split_after_opening_lines(paragraph)
                             if parts:
                                 result.append(KeepTogether([heading, parts[0]]))
                                 result.extend(parts[1:])
@@ -561,9 +568,7 @@ def render_article(article: Article, output: Path, image_map=None, options: Rend
                     notes.extend(paragraphs)
                 heading=Paragraph('Notes',styles['section'])
                 if notes and isinstance(notes[0],Paragraph):
-                    first=notes[0]
-                    first.wrap(column_width,frame_height)
-                    parts=first.split(column_width,2*styles['note'].leading)
+                    parts = split_after_opening_lines(notes[0])
                     if parts:
                         result.append(KeepTogether([heading,parts[0]]))
                         result.extend(parts[1:])
