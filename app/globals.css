@@ -279,6 +279,7 @@ body.is-resizing-sidebar {
   background: #fff;
   cursor: pointer;
 }
+.segmented button.alegreya { font-family: "Alegreya", serif; }
 .segmented button + button { border-left: 0; }
 .segmented button[aria-pressed="true"] { border-color: var(--ui-border-strong); background: #000; color: #fff; }
 

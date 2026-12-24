@@ -9,7 +9,6 @@ import io
 import http.client
 import ipaddress
 import socket
-import ssl
 from urllib.parse import urlsplit, urljoin
 import json
 import math
@@ -22,7 +21,6 @@ VENDOR_DIR = Path(__file__).resolve().parent / "vendor" / "pyphen"
 if VENDOR_DIR.exists():
     sys.path.insert(0, str(VENDOR_DIR))
 
-from pypdf import PdfReader
 from reportlab.lib.colors import Color
 from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from reportlab.lib.pagesizes import letter
@@ -196,53 +194,66 @@ class RenderOptions:
     midpoint: float = 1.08
     allow_local_images: bool = True
     base_dir: Path = Path('.')
+    figures: dict[str, bytes] | None = None
+
+
+def font_names(typeface: str):
+    return ('JournalSerif', 'JournalSerifBold', 'JournalSerifItalic') if typeface == 'serif' else (FONT_REGULAR, FONT_BOLD, FONT_ITALIC)
 
 
 def register_fonts(typeface: str):
-    from fontTools.ttLib import TTFont as FontToolsFont
-    from fontTools.varLib.instancer import instantiateVariableFont
-    names = ('JournalSerif', 'JournalSerifBold', 'JournalSerifItalic') if typeface == 'serif' else (FONT_REGULAR, FONT_BOLD, FONT_ITALIC)
-    paths = (FONT_REGULAR_PATH, FONT_BOLD_PATH, FONT_ITALIC_PATH)
+    names = font_names(typeface)
     for index, name in enumerate(names):
         if name in pdfmetrics.getRegisteredFontNames():
             continue
-        if typeface == 'serif':
-            source = Path(__file__).resolve().parent / 'public/fonts/Alegreya-VariableFont_wght.ttf'
-            font = instantiateVariableFont(FontToolsFont(source), {'wght': 700 if index == 1 else 400}, inplace=True)
-            if index == 2:
-                # The bundled Alegreya has no italic face. Make an embedded
-                # oblique instance so emphasis remains visible in every viewer.
-                from fontTools.pens.recordingPen import DecomposingRecordingPen
-                from fontTools.pens.transformPen import TransformPen
-                from fontTools.pens.ttGlyphPen import TTGlyphPen
-                glyphs = font.getGlyphSet()
-                replacements = {}
-                for glyph_name in font.getGlyphOrder():
-                    recording = DecomposingRecordingPen(glyphs)
-                    glyphs[glyph_name].draw(recording)
-                    pen = TTGlyphPen(None)
-                    recording.replay(TransformPen(pen, (1, 0, 0.2, 1, 0, 0)))
-                    replacements[glyph_name] = pen.glyph()
-                for glyph_name, glyph in replacements.items():
-                    font['glyf'][glyph_name] = glyph
-                font['post'].italicAngle = -11
+        if sys.platform == 'emscripten':
+            data = Path(__file__).with_name(name + '.ttf').read_bytes()
         else:
-            font = FontToolsFont(paths[index])
-        # The static Areal instances share a PostScript name. ReportLab otherwise
-        # deduplicates them and silently renders bold/italic as the regular face.
-        for record in font['name'].names:
-            if record.nameID == 6:
-                record.string = name.encode(record.getEncoding())
-        data = io.BytesIO()
-        font.save(data)
-        data.seek(0)
-        pdfmetrics.registerFont(TTFont(name, data))
+            data = prepare_font(typeface, index, name)
+        pdfmetrics.registerFont(TTFont(name, io.BytesIO(data)))
     pdfmetrics.registerFontFamily(names[0], normal=names[0], bold=names[1], italic=names[2], boldItalic=names[1])
     return names
 
 
+def prepare_font(typeface, index, name):
+    from fontTools.ttLib import TTFont as FontToolsFont
+    from fontTools.varLib.instancer import instantiateVariableFont
+    paths = (FONT_REGULAR_PATH, FONT_BOLD_PATH, FONT_ITALIC_PATH)
+    if typeface == 'serif':
+        source = Path(__file__).resolve().parent / 'public/fonts/Alegreya-VariableFont_wght.ttf'
+        font = instantiateVariableFont(FontToolsFont(source), {'wght': 700 if index == 1 else 400}, inplace=True)
+        if index == 2:
+            # The bundled Alegreya has no italic face. Make an embedded
+            # oblique instance so emphasis remains visible in every viewer.
+            from fontTools.pens.recordingPen import DecomposingRecordingPen
+            from fontTools.pens.transformPen import TransformPen
+            from fontTools.pens.ttGlyphPen import TTGlyphPen
+            glyphs = font.getGlyphSet()
+            replacements = {}
+            for glyph_name in font.getGlyphOrder():
+                recording = DecomposingRecordingPen(glyphs)
+                glyphs[glyph_name].draw(recording)
+                pen = TTGlyphPen(None)
+                recording.replay(TransformPen(pen, (1, 0, 0.2, 1, 0, 0)))
+                replacements[glyph_name] = pen.glyph()
+            for glyph_name, glyph in replacements.items():
+                font['glyf'][glyph_name] = glyph
+            font['post'].italicAngle = -11
+    else:
+        font = FontToolsFont(paths[index])
+    # The static Areal instances share a PostScript name. ReportLab otherwise
+    # deduplicates them and silently renders bold/italic as the regular face.
+    for record in font['name'].names:
+        if record.nameID == 6:
+            record.string = name.encode(record.getEncoding())
+    data = io.BytesIO()
+    font.save(data)
+    return data.getvalue()
+
+
 def remote_image(url: str) -> bytes:
     """Fetch bounded public images, pinning the validated IP on every redirect."""
+    import ssl
     for _ in range(5):
         parts = urlsplit(url)
         if parts.scheme not in ('https', 'http') or not parts.hostname or parts.username or parts.password:
@@ -276,7 +287,7 @@ def remote_image(url: str) -> bytes:
 def image_reader(source: str, options: RenderOptions):
     from PIL import Image as PILImage, ImageEnhance, ImageOps
     if source.startswith(('http://', 'https://')):
-        data = io.BytesIO(remote_image(source))
+        data = io.BytesIO(options.figures[source] if options.figures is not None else remote_image(source))
     elif options.allow_local_images:
         data = options.base_dir / source
     else:
@@ -367,8 +378,21 @@ def inline(nodes):
     return ''.join(result)
 
 
-def render_article(article: Article, output: Path, image_map=None, options: RenderOptions | None = None) -> int:
+def article_tokens(article):
     import mistune
+    source = article.source if article.source is not None else '\n\n'.join(('## ' if k in ('section','subhead') else '')+v for k,v in article.blocks)
+    return mistune.create_markdown(renderer='ast', plugins=['table','footnotes','strikethrough','task_lists'])(source)
+
+
+def image_node(node):
+    children=node.get('children',[])
+    if node['type'] != 'paragraph' or len(children)!=1: return None
+    node=children[0]
+    if node['type']=='link' and len(node.get('children',[]))==1: node=node['children'][0]
+    return node if node['type']=='image' else None
+
+
+def render_article(article: Article, output: Path, image_map=None, options: RenderOptions | None = None) -> int:
     from reportlab.lib.pagesizes import A4
     from reportlab.platypus import Table, TableStyle
     options = options or RenderOptions()
@@ -417,15 +441,8 @@ def render_article(article: Article, output: Path, image_map=None, options: Rend
         PageTemplate('Opening',frames=[frame(margin_x+column_width+gutter,'opening-right')] if options.start_on_right else [frame(margin_x,'opening-left'),frame(margin_x+column_width+gutter,'opening-right')], onPage=opening,autoNextPageTemplate='Columns'),
         PageTemplate('Columns',frames=[frame(margin_x,'left'),frame(margin_x+column_width+gutter,'right')],onPage=decorate),
     ])
-    source = article.source if article.source is not None else '\n\n'.join(('## ' if k in ('section','subhead') else '')+v for k,v in article.blocks)
-    tokens = mistune.create_markdown(renderer='ast', plugins=['table','footnotes','strikethrough','task_lists'])(source)
+    tokens = article_tokens(article)
     image_cache = {}; image_count = 0
-    def image_node(node):
-        children=node.get('children',[])
-        if node['type'] != 'paragraph' or len(children)!=1: return None
-        node=children[0]
-        if node['type']=='link' and len(node.get('children',[]))==1: node=node['children'][0]
-        return node if node['type']=='image' else None
     def figcaption_node(node):
         if node['type'] != 'block_html': return None
         match=re.fullmatch(r'\s*<figcaption(?:\s[^>]*)?>(.*?)</figcaption>\s*',node.get('raw',''),re.I|re.S)
@@ -593,7 +610,7 @@ def render_article(article: Article, output: Path, image_map=None, options: Rend
     # Do not pad odd-length documents. A duplex printer naturally leaves the
     # reverse of the final sheet blank; embedding a synthetic PDF page only
     # creates an unwanted blank page in previews and exports.
-    return len(PdfReader(str(output)).pages)
+    return doc.page
 
 
 def main() -> int:

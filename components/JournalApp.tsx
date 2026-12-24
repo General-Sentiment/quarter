@@ -2,6 +2,7 @@
 
 import { CSSProperties, FormEvent, KeyboardEvent, PointerEvent, useEffect, useRef, useState } from "react";
 
+import { renderInBrowser } from "@/lib/browser-render";
 import { normalizeArticleUrl } from "@/lib/article-url";
 import { PdfPreview } from "./PdfPreview";
 
@@ -29,6 +30,7 @@ export function JournalApp({ showDesktopDownload = false }: { showDesktopDownloa
   const [midpoint, setMidpoint] = useState(1.08);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [local, setLocal] = useState(showDesktopDownload);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [openSection, setOpenSection] = useState<OpenSection>("content");
@@ -38,7 +40,7 @@ export function JournalApp({ showDesktopDownload = false }: { showDesktopDownloa
   const pdfUrl = useRef<string | null>(null);
   const resizeStart = useRef<{ pointerId: number; x: number; width: number } | null>(null);
   const settings = { title, author, markdown, pageSize, typeface, startOnRight, duplex, grayscale, midpoint };
-  const currentKey = JSON.stringify(settings);
+  const currentKey = JSON.stringify({ ...settings, local });
   const stale = Boolean(pdf && pdf.key !== currentKey);
 
   useEffect(() => () => {
@@ -88,14 +90,16 @@ export function JournalApp({ showDesktopDownload = false }: { showDesktopDownloa
     setSaving(true); setSaveError("");
     const payload = { ...settings, ...overrides };
     try {
-      const response = await fetch("/api/render", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload), signal: controller.signal });
+      const response = local
+        ? await renderInBrowser(JSON.stringify(payload), controller.signal)
+        : await fetch("/api/render", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload), signal: controller.signal });
       if (!response.ok) throw new Error((await response.json()).error || "Could not generate the PDF.");
       const blob = await response.blob();
       if (controller.signal.aborted) return;
       const nextUrl = URL.createObjectURL(blob);
       const previousUrl = pdfUrl.current;
       pdfUrl.current = nextUrl;
-      setPdf({ url: nextUrl, pages: Number(response.headers.get("x-page-count")), key: JSON.stringify(payload), title: payload.title });
+      setPdf({ url: nextUrl, pages: Number(response.headers.get("x-page-count")), key: JSON.stringify({ ...payload, local }), title: payload.title });
       if (previousUrl) URL.revokeObjectURL(previousUrl);
       return { url: nextUrl, title: payload.title };
     } catch (caught) {
@@ -163,7 +167,7 @@ export function JournalApp({ showDesktopDownload = false }: { showDesktopDownloa
                   <legend>Typeface</legend>
                   <div className="segmented">
                     <button type="button" aria-pressed={typeface === "sans"} onClick={() => setTypeface("sans")}>Sans</button>
-                    <button type="button" aria-pressed={typeface === "serif"} onClick={() => setTypeface("serif")}>Serif</button>
+                    <button type="button" className="alegreya" aria-pressed={typeface === "serif"} onClick={() => setTypeface("serif")}>Serif</button>
                   </div>
                 </fieldset>
 
@@ -174,6 +178,16 @@ export function JournalApp({ showDesktopDownload = false }: { showDesktopDownloa
                   </select>
                 </div>
 
+                {showDesktopDownload && (
+                  <div className="display-field">
+                    <label htmlFor="renderer">Generate PDF</label>
+                    <select id="renderer" value={local ? "browser" : "server"} disabled={saving}
+                      onChange={(event) => setLocal(event.target.value === "browser")}>
+                      <option value="browser">In this browser</option>
+                      <option value="server">On the server</option>
+                    </select>
+                  </div>
+                )}
                 <div className="display-options">
                   <div className="display-option">
                     <label className="check-row"><input type="checkbox" checked={startOnRight} onChange={(event) => setStartOnRight(event.target.checked)} /> Start text in right column</label>

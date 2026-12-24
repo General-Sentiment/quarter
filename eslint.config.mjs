@@ -6,7 +6,7 @@ export default defineConfig([
   ...nextVitals,
   ...nextTypescript,
   globalIgnores([
-    "public/pdfjs/**",
+    "public/wasm/**", "public/pdfjs/**",
     ".venv/**", ".next/**", ".desktop-build/**", "output/**", "tmp/**", "vendor/**",
     "src-tauri/gen/**", "src-tauri/resources/**", "src-tauri/target/**",
   ]),

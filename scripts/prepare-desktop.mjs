@@ -18,7 +18,7 @@ if (!existsSync(python)) {
   throw new Error("Create .venv and install requirements-desktop.txt before building the desktop app.");
 }
 
-execFileSync("npm", ["run", "build"], { cwd: root, stdio: "inherit" });
+execFileSync("npm", ["--ignore-scripts", "run", "build"], { cwd: root, stdio: "inherit" });
 
 rmSync(resources, { recursive: true, force: true });
 rmSync(buildRoot, { recursive: true, force: true });
@@ -28,7 +28,10 @@ mkdirSync(buildRoot, { recursive: true });
 
 cpSync(join(root, ".next", "standalone"), server, { recursive: true });
 cpSync(join(root, ".next", "static"), join(server, ".next", "static"), { recursive: true });
-cpSync(join(root, "public"), join(server, "public"), { recursive: true });
+cpSync(join(root, "public"), join(server, "public"), {
+  recursive: true,
+  filter: source => source !== join(root, "public", "wasm") && source !== join(root, "public", "render-worker.js"),
+});
 
 const bundledNode = join(bin, "node");
 cpSync(process.execPath, bundledNode);
