@@ -249,6 +249,30 @@ class RenderArticleTests(unittest.TestCase):
             self.assertEqual(caption_pages, image_pages)
             self.assertGreater(image_pages[0], 0)
 
+    def test_first_note_has_no_extra_gap_inside_a_hyphenated_word(self):
+        source = (
+            '# Test\n\nText[^1] and more[^2].\n\n'
+            '[^1]: ‘Vanilla’ autoencoders, as described here, are antiques in deep learning '
+            '(DL) research terms. Contemporary variants like autoencoder generative adversarial '
+            'networks (GANs), however, have performed exceptionally in 2017.\n\n'
+            '[^2]: Second note.'
+        )
+        reader = self.render(source, duplex=False)
+        lines = {}
+
+        def visitor(text, cm, tm, font, size):
+            if size == 8 and text.strip():
+                y = cm[5] + tm[5]
+                lines[y] = lines.get(y, '') + text.strip()
+
+        reader.pages[0].extract_text(visitor_text=visitor)
+        positions = sorted(lines, reverse=True)
+        self.assertEqual(len(positions), 5)
+        self.assertTrue(lines[positions[1]].endswith('gener-'))
+        self.assertIn('ative adversarial', lines[positions[2]])
+        gaps = [a - b for a, b in zip(positions, positions[1:])]
+        self.assertEqual(gaps, [9.5, 9.5, 9.5, 19])
+
     def test_notes_use_compact_style_and_heading_stays_with_first_note(self):
         source = (
             '# Test\n\n'
